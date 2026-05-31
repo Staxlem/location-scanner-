@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AR Location Scanner</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --c:#00ffe5; --cd:#00ffe544; --bg:#000810; --r:#ff4466; --y:#ffcc00; --f:'Share Tech Mono','Courier New',monospace; }
+body { background:var(--bg); font-family:var(--f); height:100vh; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+#ks { position:fixed; inset:0; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; z-index:100; gap:18px; }
+#ks h1 { color:var(--c); font-size:13px; letter-spacing:4px; text-align:center; }
+#ks p { color:#556677; font-size:11px; line-height:1.8; text-align:center; max-width:320px; }
+#ks a { color:var(--c); }
+#ki { width:100%; background:#001122; border:1px solid var(--cd); border-radius:8px; color:#fff; font-family:var(--f); font-size:12px; padding:14px; outline:none; letter-spacing:1px; }
+#ki:focus { border-color:var(--c); }
+#ksave { width:100%; background:var(--c); color:var(--bg); border:none; border-radius:8px; font-family:var(--f); font-size:12px; letter-spacing:2px; padding:14px; cursor:pointer; font-weight:bold; }
+#kh { color:#334455; font-size:10px; text-align:center; line-height:1.8; }
+
+#app { position:relative; width:100%; height:100vh; display:none; }
+#vid { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform-origin:center; transition:transform 0.15s; }
+
+#tb { position:absolute; top:0; left:0; right:0; padding:14px 16px 10px; background:linear-gradient(to bottom,#000810cc,transparent); display:flex; justify-content:space-between; align-items:center; z-index:10; }
+#at { color:var(--c); font-size:11px; letter-spacing:3px; }
+#sp { font-size:9px; letter-spacing:2px; padding:4px 10px; border-radius:20px; border:1px solid; }
+.si { color:#445566; border-color:#33445566; }
+.sl { color:var(--c); border-color:var(--cd); animation:pg 2s ease-in-out infinite; }
+.ss { color:var(--y); border-color:#ffcc0066; animation:pu 0.7s ease-in-out infinite; }
+.sf { color:var(--c); border-color:var(--cd); }
+.se { color:var(--r); border-color:#ff446633; }
+
+#gb { position:absolute; top:50px; left:16px; font-size:9px; color:#00ffe555; letter-spacing:1px; z-index:10; }
+
+#zb { position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; z-index:10; }
+.zbt { width:38px; height:38px; border-radius:50%; background:#000810bb; border:1px solid var(--cd); color:var(--c); font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+#zl { color:var(--c); font-size:9px; background:#000810bb; padding:3px 6px; border-radius:4px; border:1px solid var(--cd); }
+
+#sb { position:absolute; left:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; z-index:10; }
+.sbt { width:38px; height:38px; border-radius:8px; background:#000810bb; border:1px solid var(--cd); color:var(--c); font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.sbt.on { background:var(--c); color:var(--bg); }
+.sbt.rd { color:var(--r); border-color:#ff446633; }
+
+#bb { position:absolute; bottom:0; left:0; right:0; padding:14px 16px 32px; background:linear-gradient(to top,#000810ee,transparent); display:flex; align-items:center; justify-content:center; gap:12px; z-index:10; }
+#bsc { flex:1; background:var(--c); color:var(--bg); border:none; border-radius:8px; font-family:var(--f); font-size:11px; letter-spacing:2px; padding:13px; cursor:pointer; font-weight:bold; }
+#bsc:disabled { background:#00ffe533; cursor:not-allowed; }
+.rbt { width:46px; height:46px; border-radius:50%; background:#000810; border:1px solid var(--cd); color:var(--c); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.rbt.kg { color:#445566; border-color:#33445566; font-size:14px; }
+
+#bk { position:absolute; inset:0; pointer-events:none; z-index:6; }
+.br { position:absolute; width:22px; height:22px; border-color:var(--c); border-style:solid; border-width:0; opacity:0.6; }
+.tl { top:68px; left:14px; border-top-width:2px; border-left-width:2px; }
+.tr { top:68px; right:14px; border-top-width:2px; border-right-width:2px; }
+.bl { bottom:84px; left:14px; border-bottom-width:2px; border-left-width:2px; }
+.brr { bottom:84px; right:14px; border-bottom-width:2px; border-right-width:2px; }
+
+#slw { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:4; }
+#sl { position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,#00ffe5aa,#00ffe5,#00ffe5aa,transparent); box-shadow:0 0 12px var(--c); opacity:0; }
+#sl.on { animation:sa 1.6s linear infinite; }
+
+#sr { position:absolute; top:50%; left:50%; width:70px; height:70px; margin:-35px 0 0 -35px; border-radius:50%; border:2px solid var(--c); box-shadow:0 0 20px var(--c); opacity:0; pointer-events:none; z-index:6; }
+#sr.on { animation:rp 1.5s ease-out infinite; }
+
+#ao { position:absolute; inset:0; pointer-events:none; z-index:5; }
+.ac { position:absolute; width:190px; background:rgba(0,8,20,0.88); border:1px solid var(--cd); border-radius:8px; padding:10px 12px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); animation:fiu 0.4s ease both; }
+.ad { position:absolute; width:8px; height:8px; border-radius:50%; background:var(--c); top:-4px; left:16px; }
+.al { position:absolute; width:1px; background:var(--cd); top:-22px; left:19px; height:22px; }
+.an { color:#fff; font-size:12px; font-weight:bold; margin-bottom:3px; line-height:1.3; }
+.aty { display:inline-block; background:#00ffe518; border:1px solid var(--cd); color:var(--c); font-size:8px; padding:1px 6px; border-radius:3px; letter-spacing:1px; margin-bottom:4px; }
+.aa { color:#00ffe566; font-size:9px; margin-bottom:4px; }
+.ade { color:#889aaa; font-size:10px; line-height:1.5; }
+.ags { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.ag { background:#ffffff0e; border:1px solid #ffffff1a; color:#aabbcc; font-size:9px; padding:1px 6px; border-radius:3px; }
+
+@keyframes pu { 0%,100%{opacity:1} 50%{opacity:0.35} }
+@keyframes pg { 0%,100%{opacity:0.8} 50%{opacity:1} }
+@keyframes fiu { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes sa { 0%{top:0;opacity:1} 88%{opacity:1} 100%{top:100%;opacity:0} }
+@keyframes rp { 0%{opacity:1;transform:translate(-50%,-50%) scale(0.8)} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.2)} }
+</style>
+</head>
+<body>
+
+<div id="ks">
+  <h1>◎ AR LOCATION SCANNER</h1>
+  <p>Gib deinen Anthropic API-Key ein.<br>Er wird nur lokal auf deinem Gerät gespeichert.</p>
+  <input id="ki" type="password" placeholder="sk-ant-api03-..." autocomplete="off" autocorrect="off" spellcheck="false">
+  <button id="ksave" onclick="saveKey()">▸ STARTEN</button>
+  <div id="kh">API-Key holen: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>~$5 Gratis-Guthaben &nbsp;·&nbsp; 1 Scan ≈ $0.002</div>
+</div>
+
+<div id="app">
+  <video id="vid" autoplay playsinline muted></video>
+  <div id="tb"><span id="at">AR LOCATION SCANNER</span><span id="sp" class="si">● BEREIT</span></div>
+  <div id="gb"><span id="gt">GPS wird geladen...</span></div>
+  <div id="bk"><div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brr"></div></div>
+  <div id="slw"><div id="sl"></div></div>
+  <div id="sr"></div>
+  <div id="ao"></div>
+  <div id="sb">
+    <div class="sbt" id="blv" onclick="toggleLive()" title="Live AR">⟳</div>
+    <div class="sbt rd" onclick="clearCards()" title="Löschen">✕</div>
+  </div>
+  <div id="zb">
+    <div class="zbt" onclick="zoomIn()">+</div>
+    <div id="zl">1×</div>
+    <div class="zbt" onclick="zoomOut()">−</div>
+  </div>
+  <div id="bb">
+    <button id="bsc" onclick="scanOnce()">⊕ SCANNEN</button>
+    <div class="rbt" onclick="flipCam()">⇄</div>
+    <div class="rbt kg" onclick="showKey()">⚙</div>
+  </div>
+</div>
+
+<script>
+var key=localStorage.getItem('ar_key')||'',str=null,face='environment',scan=false,live=false,liveT=null,zoom=1.0,gps=null;
+
+window.onload=function(){if(key)go();};
+
+function saveKey(){var k=document.getElementById('ki').value.trim();if(!k.startsWith('sk-')){alert('Key muss mit "sk-" beginnen.');return;}key=k;localStorage.setItem('ar_key',k);go();}
+function showKey(){stopLive();document.getElementById('ki').value=key;document.getElementById('ks').style.display='flex';}
+
+async function go(){document.getElementById('ks').style.display='none';document.getElementById('app').style.display='block';await startCam();getGPS();setupPinch();}
+
+async function startCam(){try{if(str)str.getTracks().forEach(function(t){t.stop();});str=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1080}}});document.getElementById('vid').srcObject=str;setS('idle','● BEREIT','si');}catch(e){setS('error','✗ KEIN ZUGRIFF','se');}}
+
+function flipCam(){face=face==='environment'?'user':'environment';clearCards();startCam();}
+
+function getGPS(){if(!navigator.geolocation){document.getElementById('gt').textContent='GPS N/A';return;}navigator.geolocation.watchPosition(function(p){gps={lat:p.coords.latitude,lon:p.coords.longitude};document.getElementById('gt').textContent=gps.lat.toFixed(4)+'°N  '+gps.lon.toFixed(4)+'°E';},function(){document.getElementById('gt').textContent='GPS N/A';},{enableHighAccuracy:true});}
+
+function zoomIn(){setZ(Math.min(zoom+0.5,5.0));}
+function zoomOut(){setZ(Math.max(zoom-0.5,1.0));}
+function setZ(z){zoom=z;document.getElementById('zl').textContent=z.toFixed(1)+'×';document.getElementById('vid').style.transform='scale('+z+')';}
+
+function setupPinch(){var el=document.getElementById('app'),d0=0,z0=1;el.addEventListener('touchstart',function(e){if(e.touches.length===2){d0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);z0=zoom;}},{passive:true});el.addEventListener('touchmove',function(e){if(e.touches.length===2){var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);setZ(Math.min(Math.max(z0*(d/d0),1.0),5.0));}},{passive:true});}
+
+function capture(){var v=document.getElementById('vid'),c=document.createElement('canvas');c.width=v.videoWidth||1280;c.height=v.videoHeight||720;var ctx=c.getContext('2d');if(zoom>1){var sw=c.width/zoom,sh=c.height/zoom;ctx.drawImage(v,(c.width-sw)/2,(c.height-sh)/2,sw,sh,0,0,c.width,c.height);}else{ctx.drawImage(v,0,0);}return c.toDataURL('image/jpeg',0.75).split(',')[1];}
+
+async function callAI(img){var gc=gps?'GPS: '+gps.lat.toFixed(5)+', '+gps.lon.toFixed(5)+'.':'Kein GPS.';var pr='Du bist ein AR-Ortserkenner. '+gc+'\nAntworte NUR mit JSON ohne Markdown:\n{"locations":[{"name":"Name","type":"Restaurant|Bar|Hotel|Strand|Insel|Sehenswürdigkeit|Berg|Park|Café|Gebäude|Küste|Landschaft","address":"Adresse oder null","description":"1-2 Sätze Deutsch.","details":["Tipp"],"confidence":"high|medium|low","position":"left|center|right"}]}\nErkenne bis zu 3 Orte/Elemente. Immer mind. 1 Eintrag.';var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:pr}]}]})});if(!r.ok){var e=await r.json().catch(function(){return{};});throw new Error(e.error&&e.error.type==='authentication_error'?'AUTH':'ERR');}var d=await r.json();var t=(d.content||[]).map(function(c){return c.text||'';}).join('');return JSON.parse(t.replace(/```json|```/g,'').trim());}
+
+async function scanOnce(){if(scan)return;scan=true;var btn=document.getElementById('bsc');btn.disabled=true;btn.textContent='◉ SCANNE...';setS('scan','◉ SCANNE...','ss');document.getElementById('sl').classList.add('on');document.getElementById('sr').classList.add('on');try{var res=await callAI(capture());renderCards(res.locations||[]);setS('found','✓ ERKANNT','sf');}catch(e){if(e.message==='AUTH'){setS('error','✗ KEY FEHLER','se');setTimeout(showKey,1200);}else{setS('error','✗ FEHLER','se');}}finally{scan=false;btn.disabled=false;btn.textContent=live?'⊕ JETZT SCANNEN':'⊕ SCANNEN';document.getElementById('sl').classList.remove('on');document.getElementById('sr').classList.remove('on');}}
+
+function toggleLive(){live=!live;var b=document.getElementById('blv');if(live){b.classList.add('on');document.getElementById('bsc').textContent='⊕ JETZT SCANNEN';setS('live','◉ LIVE AR','sl');scanOnce();liveT=setInterval(function(){if(!scan)scanOnce();},9000);}else{stopLive();}}
+function stopLive(){live=false;clearInterval(liveT);liveT=null;document.getElementById('blv').classList.remove('on');document.getElementById('bsc').textContent='⊕ SCANNEN';if(!scan)setS('idle','● BEREIT','si');}
+function clearCards(){document.getElementById('ao').innerHTML='';}
+
+function renderCards(locs){var cont=document.getElementById('ao');cont.innerHTML='';if(!locs||!locs.length)return;var W=window.innerWidth,H=window.innerHeight;locs.forEach(function(loc,i){var card=document.createElement('div');card.className='ac';var cw=190,pos=loc.position||'center';var left=pos==='left'?56:pos==='right'?W-cw-56:(W-cw)/2;var top=90+i*178;left=Math.min(Math.max(left,8),W-cw-8);top=Math.min(Math.max(top,90),H-170);card.style.left=left+'px';card.style.top=top+'px';card.style.animationDelay=(i*0.12)+'s';var dc=loc.confidence==='high'?'#00ffe5':loc.confidence==='medium'?'#ffcc00':'#667788';card.innerHTML='<div class="al"></div><div class="ad" style="background:'+dc+';box-shadow:0 0 8px '+dc+'"></div><div class="an">'+(loc.name||'Unbekannt')+'</div>'+(loc.type?'<div class="aty">'+loc.type.toUpperCase()+'</div>':'')+(loc.address?'<div class="aa">📍 '+loc.address+'</div>':'')+'<div class="ade">'+(loc.description||'')+'</div>'+((loc.details&&loc.details.length)?'<div class="ags">'+loc.details.map(function(d){return'<span class="ag">'+d+'</span>';}).join('')+'</div>':'');cont.appendChild(card);});}
+
+function setS(t,tx,cl){var el=document.getElementById('sp');el.className=cl;el.textContent=tx;}
+</script>
+</body>
+</html>
